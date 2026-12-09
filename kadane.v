@@ -1,0 +1,62 @@
+From Stdlib Require Import ZArith Lia List.
+Import ListNotations.
+Open Scope Z_scope.
+
+(* Definições  *)
+
+(* soma recursiva dos elementos de uma lista *)
+Fixpoint soma_lista (l : list Z) : Z :=
+  match l with
+  | [] => 0
+  | x :: xs => x + soma_lista xs
+  end.
+
+(* l1 é prefixo de l2 *)
+(* regras de construção *)
+Inductive eh_prefixo : list Z -> list Z -> Prop :=
+  | pref_vazio : forall l, eh_prefixo [] l
+  | pref_cons  : forall x p l, eh_prefixo p l -> eh_prefixo (x :: p) (x :: l).
+
+(* l1 é subvetor de l2*)
+Inductive eh_subvetor : list Z -> list Z -> Prop :=
+  | sub_aqui : forall p l, eh_prefixo p l -> eh_subvetor p l
+  | sub_pula : forall s x l, eh_subvetor s l -> eh_subvetor s (x :: l).
+
+(* para todo prefixo p de uma lista l, a soma de p  é menor ou igual a m (cota superior). *)
+(* existe um prefixo cuja soma é exatamente m. (atingível) *)
+Definition eh_prefixo_maximo (l : list Z) (m : Z) : Prop :=
+  (forall p, eh_prefixo p l -> soma_lista p <= m) /\
+  (exists p, eh_prefixo p l /\ soma_lista p = m).
+
+(* a soma de qualquer subvetor de l é no máximo m  *)
+(* existe um subvetor cuja soma é exatamente m *)
+Definition eh_soma_maxima (l : list Z) (m : Z) : Prop :=
+  (forall s, eh_subvetor s l -> soma_lista s <= m) /\
+  (exists s, eh_subvetor s l /\ soma_lista s = m).
+
+(* Algoritmos (Força Bruta e DP) *)
+
+(* maior prefixo de uma lista *)
+Fixpoint maior_prefixo (l : list Z) : Z :=
+  match l with
+  | [] => 0
+  | x :: xs => Z.max 0 (x + maior_prefixo xs)
+  end.
+
+(* soma máxima de subvetor (quadrático) *)
+Fixpoint kadane_forca_bruta (l : list Z) : Z :=
+  match l with
+  | [] => 0
+  | x :: xs => Z.max (maior_prefixo (x :: xs)) (kadane_forca_bruta xs)
+  end.
+
+(* soma máxima de subvetor (linear/kadane dp) *)
+Definition kadane_passo (x : Z) (dp : Z * Z) : Z * Z :=
+  let '(dp0, dp1) := dp in
+  let dp1' := Z.max 0 (x + dp1) in
+  (Z.max dp0 dp1', dp1').
+
+(* fold right aplica transformação de passo *)
+Definition kadane_dp (l : list Z) : Z :=
+  fst (fold_right kadane_passo (0, 0) l).
+
