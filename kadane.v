@@ -60,3 +60,34 @@ Definition kadane_passo (x : Z) (dp : Z * Z) : Z * Z :=
 Definition kadane_dp (l : list Z) : Z :=
   fst (fold_right kadane_passo (0, 0) l).
 
+Lemma kadane_invariante : forall l,
+  fold_right kadane_passo (0, 0) l = (kadane_forca_bruta l, maior_prefixo l).
+Proof.
+  induction l as [| x xs IH].
+  - reflexivity.
+  - simpl. rewrite IH. unfold kadane_passo. simpl.
+    rewrite (Z.max_comm (kadane_forca_bruta xs) (Z.max 0 (x + maior_prefixo xs))).
+    reflexivity.
+Qed.    
+(*  *)
+
+
+Lemma maior_prefixo_correto : forall l, eh_prefixo_maximo l (maior_prefixo l).
+Proof.
+  induction l as [| x xs IH].
+  - split.
+    + intros p Hp. inversion Hp; subst; simpl; apply Z.le_refl.
+    + exists []. split; [apply pref_vazio | reflexivity].
+  - destruct IH as [Hcota [q [Hq Hsoma]]].
+    simpl. split.
+    + intros p Hp. inversion Hp as [l' | y p' l' Hp']; subst; simpl.
+      * apply Z.le_max_l.
+      * specialize (Hcota p' Hp').
+        assert (Hsum : x + soma_lista p' <= x + maior_prefixo xs) by lia.
+        apply Z.le_trans with (x + maior_prefixo xs); [exact Hsum | apply Z.le_max_r].
+    + destruct (Z_le_gt_dec (x + maior_prefixo xs) 0) as [Hneg | Hpos].
+      * exists []. split; [apply pref_vazio | simpl; symmetry; apply Z.max_l; exact Hneg].
+      * exists (x :: q). split.
+        -- apply pref_cons; exact Hq.
+        -- simpl. rewrite Hsoma. symmetry. apply Z.max_r. lia.
+Qed.
