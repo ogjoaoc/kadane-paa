@@ -1,4 +1,4 @@
-From Stdlib Require Import ZArith Lia List.
+From Stdlib Require Import ZArith Lia List. 
 Import ListNotations.
 Open Scope Z_scope.
 
@@ -71,7 +71,6 @@ Proof.
 Qed.    
 (*  *)
 
-
 Lemma maior_prefixo_correto : forall l, eh_prefixo_maximo l (maior_prefixo l).
 Proof.
   induction l as [| x xs IH].
@@ -90,4 +89,40 @@ Proof.
       * exists (x :: q). split.
         -- apply pref_cons; exact Hq.
         -- simpl. rewrite Hsoma. symmetry. apply Z.max_r. lia.
+Qed.
+
+Lemma kadane_forca_bruta_correto : forall l, eh_soma_maxima l (kadane_forca_bruta l).
+Proof.
+  induction l as [| x xs IH].
+  - split.
+    + intros s Hs. inversion Hs as [p l' Hp | s' y l' Hs']; subst.
+      inversion Hp; subst; simpl; apply Z.le_refl.
+    + exists []. split; [apply sub_aqui; apply pref_vazio | reflexivity].
+  - destruct IH as [Hcota [t [Ht Htsoma]]].
+    destruct (maior_prefixo_correto (x :: xs)) as [Pcota [p [Hp Hpsoma]]].
+    simpl. split.
+    + intros s Hs. inversion Hs as [s0 l0 Hpre | s0 y l0 Hsub]; subst.
+      * specialize (Pcota s Hpre).
+        apply Z.le_trans with (maior_prefixo (x :: xs)); [exact Pcota | apply Z.le_max_l].
+      * specialize (Hcota s Hsub).
+        apply Z.le_trans with (kadane_forca_bruta xs); [exact Hcota | apply Z.le_max_r].
+    + destruct (Z_le_gt_dec (maior_prefixo (x :: xs)) (kadane_forca_bruta xs)) as [Hcauda | Hcabeca].
+      * exists t. split.
+        -- apply sub_pula; exact Ht.
+        -- rewrite Htsoma. symmetry. apply Z.max_r. exact Hcauda.
+      * exists p. split.
+        -- apply sub_aqui; exact Hp.
+        -- rewrite Hpsoma. symmetry. apply Z.max_l. lia.
+Qed.
+
+Theorem kadane_dp_igual_forca_bruta : forall l,
+  kadane_dp l = kadane_forca_bruta l.
+Proof.
+  intros l. unfold kadane_dp. rewrite kadane_invariante. reflexivity.
+Qed.
+
+Theorem kadane_dp_correto : forall l,
+  eh_soma_maxima l (kadane_dp l).
+Proof.
+  intros l. rewrite kadane_dp_igual_forca_bruta. apply kadane_forca_bruta_correto.
 Qed.
