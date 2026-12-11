@@ -22,14 +22,17 @@ Inductive eh_subvetor : list Z -> list Z -> Prop :=
   | sub_aqui : forall p l, eh_prefixo p l -> eh_subvetor p l
   | sub_pula : forall s x l, eh_subvetor s l -> eh_subvetor s (x :: l).
 
-(* para todo prefixo p de uma lista l, a soma de p  é menor ou igual a m (cota superior). *)
-(* existe um prefixo cuja soma é exatamente m. (atingível) *)
+(* para todo p, se p é prefixo de uma lista l, a soma dos elementos de 
+p é menor ou igual a m (cota superior). *)
+(* existe pelomenos um p, tal que p é prefixo de l e a soma dos elementos de p
+ é exatamente m. (atingível) *)
 Definition eh_prefixo_maximo (l : list Z) (m : Z) : Prop :=
   (forall p, eh_prefixo p l -> soma_lista p <= m) /\
   (exists p, eh_prefixo p l /\ soma_lista p = m).
 
-(* a soma de qualquer subvetor de l é no máximo m  *)
-(* existe um subvetor cuja soma é exatamente m *)
+(* pra todo s, se s é um subvetor de l, então a soma dos elementos
+de s é no máximo m *)
+(* existe um subvetor s de l cuja soma é exatamente m *)
 Definition eh_soma_maxima (l : list Z) (m : Z) : Prop :=
   (forall s, eh_subvetor s l -> soma_lista s <= m) /\
   (exists s, eh_subvetor s l /\ soma_lista s = m).
@@ -37,6 +40,7 @@ Definition eh_soma_maxima (l : list Z) (m : Z) : Prop :=
 (* Algoritmos (Força Bruta e DP) *)
 
 (* maior prefixo de uma lista *)
+
 Fixpoint maior_prefixo (l : list Z) : Z :=
   match l with
   | [] => 0
@@ -60,6 +64,9 @@ Definition kadane_passo (x : Z) (dp : Z * Z) : Z * Z :=
 Definition kadane_dp (l : list Z) : Z :=
   fst (fold_right kadane_passo (0, 0) l).
 
+(* para qualquer lista l, rodar o fold_right 
+com kadane_passo partindo de (0, 0) produz exatamente o 
+par (kadane_forca_bruta l, maior_prefixo l) *)
 Lemma kadane_invariante : forall l,
   fold_right kadane_passo (0, 0) l = (kadane_forca_bruta l, maior_prefixo l).
 Proof.
@@ -71,6 +78,8 @@ Proof.
 Qed.    
 (*  *)
 
+(* para qualquer lista l, o número retornado por 
+maior_prefixo l satisfaz a definição de ser o o prefixo máximo de l *)
 Lemma maior_prefixo_correto : forall l, eh_prefixo_maximo l (maior_prefixo l).
 Proof.
   induction l as [| x xs IH].
@@ -91,6 +100,8 @@ Proof.
         -- simpl. rewrite Hsoma. symmetry. apply Z.max_r. lia.
 Qed.
 
+(* para qualquer lista l, o valor retornado por kadane_forca_bruta l satisfaz a definição
+eh_soma_maxima (ninguém passa dele, e algum subvetor atinge esse valor) *)
 Lemma kadane_forca_bruta_correto : forall l, eh_soma_maxima l (kadane_forca_bruta l).
 Proof.
   induction l as [| x xs IH].
@@ -115,12 +126,20 @@ Proof.
         -- rewrite Hpsoma. symmetry. apply Z.max_l. lia.
 Qed.
 
+(* para qualquer lista l, o resultado de kadane_dp l é idêntico
+ao de kadane_forca_bruta l *)
 Theorem kadane_dp_igual_forca_bruta : forall l,
   kadane_dp l = kadane_forca_bruta l.
 Proof.
   intros l. unfold kadane_dp. rewrite kadane_invariante. reflexivity.
 Qed.
 
+(* Para qualquer lista l, o resultado de kadane_dp l satisfaz a 
+especificação de eh_soma_maxima
+OU SEJA
+qualquer subvetor de l tem soma no máximo m
+e existe algum subvetor de l cuja soma é exatamente m
+ *)
 Theorem kadane_dp_correto : forall l,
   eh_soma_maxima l (kadane_dp l).
 Proof.
